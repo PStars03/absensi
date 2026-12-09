@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'services/supabase_service.dart';
 import 'theme/app_theme.dart';
 
 // Screens
@@ -39,6 +41,13 @@ Future<void> main() async {
     url: 'https://asflwdvbtufxzojlrdhg.supabase.co',
     publishableKey: 'sb_publishable_SZ7Sxxw4v8dHLt-ME3shpg_Qrv9w2bk',
   );
+  if (kIsWeb &&
+      Supabase.instance.client.auth.currentSession != null &&
+      (Uri.base.queryParameters['recovery'] == '1' ||
+          Uri.base.queryParameters['type'] == 'recovery' ||
+          Uri.base.fragment.contains('type=recovery'))) {
+    SupabaseService.isPasswordRecoveryFlow = true;
+  }
   runApp(const MyApp());
 }
 
@@ -59,8 +68,13 @@ class _MyAppState extends State<MyApp> {
     super.initState();
     _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
       final AuthChangeEvent event = data.event;
-      if (event == AuthChangeEvent.passwordRecovery) {
-        navigatorKey.currentState?.pushNamed('/update-password');
+      if (event == AuthChangeEvent.passwordRecovery &&
+          !SupabaseService.isHandlingRecoveryOtp) {
+        SupabaseService.isPasswordRecoveryFlow = true;
+        navigatorKey.currentState?.pushNamedAndRemoveUntil(
+          '/update-password',
+          (route) => false,
+        );
       }
     });
   }
@@ -192,8 +206,15 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _checkAuth() async {
     // Memberi sedikit delay agar UI loading sempat muncul (opsional)
     await Future.delayed(const Duration(milliseconds: 500));
-    
+
     final session = Supabase.instance.client.auth.currentSession;
+    if (SupabaseService.isPasswordRecoveryFlow && session != null) {
+      if (mounted) {
+        Navigator.pushReplacementNamed(context, '/update-password');
+      }
+      return;
+    }
+
     if (session == null) {
       if (mounted) Navigator.pushReplacementNamed(context, '/login');
       return;

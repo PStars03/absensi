@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../theme/app_theme.dart';
 import '../widgets/gradient_button.dart';
 import '../services/supabase_service.dart';
@@ -87,16 +88,18 @@ class _LoginScreenState extends State<LoginScreen>
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 28),
-            child: FadeTransition(
-              opacity: _fadeAnim,
-              child: SlideTransition(
-                position: _slideAnim,
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Logo
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: FadeTransition(
+                opacity: _fadeAnim,
+                child: SlideTransition(
+                  position: _slideAnim,
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // Logo
                       Container(
                         decoration: BoxDecoration(
                           boxShadow: [
@@ -244,6 +247,7 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
               ),
             ),
+            ),
           ),
         ),
       ),
@@ -251,58 +255,439 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   void _showForgotPasswordModal() {
-    final emailCtrl = TextEditingController();
-    bool isSending = false;
-
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => StatefulBuilder(
-        builder: (modalContext, setStateModal) {
-          return Padding(
-            padding: EdgeInsets.only(
-              left: 24, right: 24, top: 24,
-              bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)))),
-                  const SizedBox(height: 20),
-                  const Text('Reset Password', style: TextStyle(fontFamily: 'Poppins', fontSize: 18, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 8),
-                  const Text('Masukkan email Anda untuk menerima tautan reset password.', style: TextStyle(color: Colors.grey, fontSize: 13)),
-                  const SizedBox(height: 20),
-                  TextField(controller: emailCtrl, decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.email_outlined))),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: isSending ? null : () async {
-                        if (emailCtrl.text.isEmpty || !emailCtrl.text.contains('@')) return;
-                        setStateModal(() => isSending = true);
-                        try {
-                          await SupabaseService.resetPassword(emailCtrl.text.trim());
-                          if (!mounted) return;
-                          Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tautan reset password telah dikirim ke email Anda')));
-                        } catch (e) {
-                          setStateModal(() => isSending = false);
-                          if (!mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal mengirim email: $e')));
-                        }
-                      },
-                      child: isSending ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : const Text('Kirim Tautan'),
-                    ),
-                  ),
-                ],
+      constraints: const BoxConstraints(maxWidth: 480),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => _ForgotPasswordSheet(
+        initialEmail: _emailController.text.trim(),
+        onSuccess: () {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Password berhasil diperbarui! Silakan login dengan password baru.',
               ),
+              backgroundColor: AppColors.success,
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _ForgotPasswordSheet extends StatefulWidget {
+  final String initialEmail;
+  final VoidCallback onSuccess;
+
+  const _ForgotPasswordSheet({
+    required this.initialEmail,
+    required this.onSuccess,
+  });
+
+  @override
+  State<_ForgotPasswordSheet> createState() => _ForgotPasswordSheetState();
+}
+
+class _ForgotPasswordSheetState extends State<_ForgotPasswordSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _emailCtrl;
+  final _otpCtrl = TextEditingController();
+  final _newPassCtrl = TextEditingController();
+  final _confirmPassCtrl = TextEditingController();
+
+  bool _showOtpStep = false;
+  bool _isLoading = false;
+  bool _isResending = false;
+  bool _otpVerified = false;
+  bool _resetCompleted = false;
+  bool _obscureNew = true;
+  bool _obscureConfirm = true;
+  String? _errorMessage;
+  String? _infoMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailCtrl = TextEditingController(text: widget.initialEmail);
+  }
+
+  @override
+  void dispose() {
+    if (_otpVerified && !_resetCompleted) {
+      SupabaseService.isPasswordRecoveryFlow = false;
+      SupabaseService.signOut();
+    }
+    _emailCtrl.dispose();
+    _otpCtrl.dispose();
+    _newPassCtrl.dispose();
+    _confirmPassCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendResetCode({bool isResend = false}) async {
+    final email = _emailCtrl.text.trim().toLowerCase();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _errorMessage = 'Masukkan alamat email yang valid.');
+      return;
+    }
+
+    setState(() {
+      if (isResend) {
+        _isResending = true;
+      } else {
+        _isLoading = true;
+      }
+      _errorMessage = null;
+      _infoMessage = null;
+    });
+
+    try {
+      await SupabaseService.resetPassword(email);
+      if (!mounted) return;
+      setState(() {
+        _showOtpStep = true;
+        _otpVerified = false;
+        _infoMessage =
+            'Kode OTP & tautan reset telah dikirim ke $email. Cek kotak masuk atau folder spam (bisa dibuka di HP maupun laptop).';
+      });
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      setState(() => _errorMessage = e.message);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _errorMessage = 'Gagal mengirim email: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _isResending = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _verifyAndResetPassword() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      if (!_otpVerified) {
+        await SupabaseService.verifyRecoveryOtp(
+          email: _emailCtrl.text,
+          otp: _otpCtrl.text,
+        );
+        if (mounted) {
+          setState(() => _otpVerified = true);
+        }
+      }
+
+      await SupabaseService.completePasswordReset(_newPassCtrl.text);
+      _resetCompleted = true;
+
+      if (!mounted) return;
+      Navigator.pop(context);
+      widget.onSuccess();
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      setState(() => _errorMessage = e.message);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _errorMessage = 'Gagal mereset password: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 24,
+        right: 24,
+        top: 24,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                _showOtpStep ? 'Verifikasi OTP & Password Baru' : 'Reset Password',
+                style: const TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _showOtpStep
+                    ? 'Masukkan kode OTP 6 digit dari email Anda lalu buat password baru.'
+                    : 'Masukkan email Anda untuk menerima kode OTP reset password yang dapat digunakan di HP maupun laptop.',
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+              ),
+              const SizedBox(height: 16),
+
+              if (_infoMessage != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryBlue.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppColors.primaryBlue.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.mark_email_read_outlined,
+                        color: AppColors.primaryBlue,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _infoMessage!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.primaryBlue,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
+
+              if (_errorMessage != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.errorLight,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppColors.error.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        color: AppColors.error,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.error,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
+
+              TextFormField(
+                controller: _emailCtrl,
+                enabled: !_otpVerified && !_isLoading,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: Icon(Icons.email_outlined),
+                ),
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return 'Email wajib diisi';
+                  if (!v.contains('@')) return 'Format email tidak valid';
+                  return null;
+                },
+              ),
+
+              if (_showOtpStep) ...[
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _otpCtrl,
+                  enabled: !_otpVerified && !_isLoading,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: 'Kode OTP (6 Digit)',
+                    hintText: 'Contoh: 123456',
+                    prefixIcon: const Icon(Icons.pin_outlined),
+                    suffixIcon: _otpVerified
+                        ? const Icon(
+                            Icons.check_circle_rounded,
+                            color: AppColors.success,
+                          )
+                        : null,
+                  ),
+                  validator: (v) {
+                    if (_otpVerified) return null;
+                    if (v == null || v.trim().isEmpty) {
+                      return 'Kode OTP wajib diisi';
+                    }
+                    if (v.trim().length < 6) {
+                      return 'Masukkan 6 digit kode OTP dari email';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _newPassCtrl,
+                  enabled: !_isLoading,
+                  obscureText: _obscureNew,
+                  decoration: InputDecoration(
+                    labelText: 'Password Baru',
+                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscureNew
+                            ? Icons.visibility_off_rounded
+                            : Icons.visibility_rounded,
+                      ),
+                      onPressed: () =>
+                          setState(() => _obscureNew = !_obscureNew),
+                    ),
+                  ),
+                  validator: (v) {
+                    if (v == null || v.isEmpty) return 'Password baru wajib diisi';
+                    if (v.length < 6) return 'Minimal 6 karakter';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _confirmPassCtrl,
+                  enabled: !_isLoading,
+                  obscureText: _obscureConfirm,
+                  decoration: InputDecoration(
+                    labelText: 'Konfirmasi Password Baru',
+                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscureConfirm
+                            ? Icons.visibility_off_rounded
+                            : Icons.visibility_rounded,
+                      ),
+                      onPressed: () =>
+                          setState(() => _obscureConfirm = !_obscureConfirm),
+                    ),
+                  ),
+                  validator: (v) {
+                    if (v == null || v.isEmpty) {
+                      return 'Konfirmasi password wajib diisi';
+                    }
+                    if (v != _newPassCtrl.text) return 'Password tidak cocok';
+                    return null;
+                  },
+                ),
+              ],
+
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isLoading
+                      ? null
+                      : () {
+                          if (_showOtpStep) {
+                            _verifyAndResetPassword();
+                          } else {
+                            _sendResetCode();
+                          }
+                        },
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : Text(
+                          _showOtpStep
+                              ? 'Simpan Password Baru'
+                              : 'Kirim Kode Reset',
+                        ),
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              if (!_showOtpStep)
+                Center(
+                  child: TextButton(
+                    onPressed: _isLoading
+                        ? null
+                        : () {
+                            setState(() {
+                              _showOtpStep = true;
+                              _errorMessage = null;
+                            });
+                          },
+                    child: const Text('Sudah punya kode OTP? Masukkan di sini'),
+                  ),
+                )
+              else
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: _isLoading || _isResending || _otpVerified
+                          ? null
+                          : () {
+                              setState(() {
+                                _showOtpStep = false;
+                                _errorMessage = null;
+                                _infoMessage = null;
+                              });
+                            },
+                      child: const Text('Ganti Email'),
+                    ),
+                    TextButton(
+                      onPressed: _isLoading || _isResending || _otpVerified
+                          ? null
+                          : () => _sendResetCode(isResend: true),
+                      child: _isResending
+                          ? const Text('Mengirim...')
+                          : const Text('Kirim Ulang Kode'),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -45,11 +45,60 @@ class SupabaseService {
     await _client.auth.signOut();
   }
 
+  static bool isHandlingRecoveryOtp = false;
+  static bool isPasswordRecoveryFlow = false;
+
+  static String? get _passwordResetRedirectUrl {
+    if (kIsWeb) {
+      return '${Uri.base.origin}/?recovery=1';
+    }
+    if (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS) {
+      return 'io.supabase.absensi://login-callback/';
+    }
+    // Desktop tidak memiliki custom scheme mobile; gunakan kode OTP di aplikasi
+    return null;
+  }
+
   static Future<void> resetPassword(String email) async {
     await _client.auth.resetPasswordForEmail(
-      email,
-      redirectTo: 'io.supabase.absensi://login-callback/',
+      email.trim().toLowerCase(),
+      redirectTo: _passwordResetRedirectUrl,
     );
+  }
+
+  static Future<void> verifyRecoveryOtp({
+    required String email,
+    required String otp,
+  }) async {
+    isHandlingRecoveryOtp = true;
+    try {
+      final response = await _client.auth.verifyOTP(
+        email: email.trim().toLowerCase(),
+        token: otp.trim(),
+        type: OtpType.recovery,
+      );
+      if (response.session == null) {
+        throw const AuthException(
+          'Verifikasi kode gagal. Sesi pemulihan tidak terbentuk.',
+        );
+      }
+      isPasswordRecoveryFlow = true;
+    } finally {
+      isHandlingRecoveryOtp = false;
+    }
+  }
+
+  static Future<void> completePasswordReset(String newPassword) async {
+    try {
+      await _client.auth.updateUser(
+        UserAttributes(password: newPassword),
+      );
+      await _client.auth.signOut();
+    } finally {
+      isPasswordRecoveryFlow = false;
+      isHandlingRecoveryOtp = false;
+    }
   }
 
   // ============================================================
