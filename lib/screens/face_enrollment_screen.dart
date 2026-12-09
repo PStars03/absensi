@@ -6,6 +6,7 @@ import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import '../theme/app_theme.dart';
 import '../services/supabase_service.dart';
 import '../services/face_recognition_service.dart';
+import '../widgets/logout_button.dart';
 
 class FaceEnrollmentScreen extends StatefulWidget {
   const FaceEnrollmentScreen({super.key});
@@ -244,6 +245,12 @@ class _FaceEnrollmentScreenState extends State<FaceEnrollmentScreen>
         title: const Text('Daftarkan Wajah'),
         backgroundColor: Colors.transparent,
         elevation: 0,
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: Center(child: LogoutButton(onDarkBackground: true)),
+          ),
+        ],
       ),
       body: Center(
         child: SingleChildScrollView(
@@ -370,6 +377,20 @@ class _FaceEnrollmentScreenState extends State<FaceEnrollmentScreen>
                     ),
                   ),
                 ],
+              ],
+              if (LogoutButton.isWebOrDesktop) ...[
+                const SizedBox(height: 28),
+                Text(
+                  'Pendaftaran wajah memerlukan kamera perangkat mobile. Di Web/Windows Anda dapat keluar untuk berganti akun.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 12,
+                    color: Colors.white.withValues(alpha: 0.65),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const LogoutButton(onDarkBackground: true),
               ],
             ],
           ),

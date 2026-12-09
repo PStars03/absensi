@@ -3,6 +3,7 @@ import '../../theme/app_theme.dart';
 import '../../services/supabase_service.dart';
 import 'dart:math';
 import '../../widgets/app_bottom_nav.dart';
+import '../../widgets/logout_button.dart';
 
 class StudentScheduleScreen extends StatefulWidget {
   const StudentScheduleScreen({super.key});
@@ -67,6 +68,12 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
       appBar: AppBar(
         title: const Text('Jadwal Pelajaran'),
         automaticallyImplyLeading: false, // hidden back button for bottom nav
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: Center(child: LogoutButton(onDarkBackground: true)),
+          ),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())

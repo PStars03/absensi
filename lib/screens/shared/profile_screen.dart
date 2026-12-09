@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import '../../theme/app_theme.dart';
 import '../../services/supabase_service.dart';
+import '../../widgets/logout_button.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -86,13 +87,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  void _logout() async {
-    await SupabaseService.signOut();
-    if (mounted) {
-      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -112,16 +106,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: const Text('Profil Saya'),
         actions: [
           IconButton(
-            onPressed: _logout,
-            icon: const Icon(Icons.logout_rounded, color: AppColors.error),
+            onPressed: () => LogoutButton.confirmAndLogout(context),
+            icon: const Icon(Icons.logout_rounded, color: Colors.white),
             tooltip: 'Keluar',
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Column(
+              children: [
             // Avatar Section
             Center(
               child: Stack(
@@ -212,8 +209,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                 ),
               ),
+            if (LogoutButton.isWebOrDesktop) ...[
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () => LogoutButton.confirmAndLogout(context),
+                  icon: const Icon(Icons.logout_rounded),
+                  label: const Text('Keluar dari Akun'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.error,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
+      ),
+      ),
       ),
     );
   }

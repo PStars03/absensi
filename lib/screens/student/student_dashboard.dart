@@ -6,6 +6,7 @@ import '../../services/notification_service.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/attendance_tile.dart';
 import '../../widgets/app_bottom_nav.dart';
+import '../../widgets/logout_button.dart';
 import '../../services/supabase_service.dart';
 
 /// Dashboard Siswa
@@ -138,6 +139,10 @@ class _StudentDashboardState extends State<StudentDashboard> {
                                 );
                               },
                             ),
+                            if (LogoutButton.isWebOrDesktop) ...[
+                              const SizedBox(width: 8),
+                              const LogoutButton(),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 24),

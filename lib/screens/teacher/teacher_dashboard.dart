@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/app_bottom_nav.dart';
+import '../../widgets/logout_button.dart';
 import '../../services/supabase_service.dart';
 
 /// Dashboard Guru
@@ -98,6 +99,7 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
                       ],
                     ),
                   ),
+                  const LogoutButton(),
                 ],
               ),
               const SizedBox(height: 24),
