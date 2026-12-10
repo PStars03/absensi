@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Latar belakang gradasi biru lembut menuju putih yang elegan.
+/// Latar belakang gradasi biru lembut menuju putih dengan aksen ambient elegan untuk Web & Mobile.
 class BlueWhiteBackground extends StatelessWidget {
   final Widget child;
   final bool useDeepHeroTop;
@@ -20,7 +20,50 @@ class BlueWhiteBackground extends StatelessWidget {
             ? AppColors.blueWhiteHeroGradient
             : AppColors.blueWhitePageGradient,
       ),
-      child: child,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned(
+            right: -120,
+            top: -90,
+            child: IgnorePointer(
+              child: Container(
+                width: 340,
+                height: 340,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      AppColors.skyBlue.withValues(alpha: 0.14),
+                      AppColors.skyBlue.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: -100,
+            bottom: 40,
+            child: IgnorePointer(
+              child: Container(
+                width: 280,
+                height: 280,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      AppColors.primaryLight.withValues(alpha: 0.08),
+                      AppColors.primaryLight.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          child,
+        ],
+      ),
     );
   }
 }
@@ -82,8 +125,8 @@ class BlueGradientAppBar extends StatelessWidget implements PreferredSizeWidget 
   }
 }
 
-/// Kartu putih dengan aksen gradasi halus dan bayangan biru lembut.
-class ElegantCard extends StatelessWidget {
+/// Kartu putih dengan aksen gradasi halus, efek hover interaktif di Web, dan bayangan biru lembut.
+class ElegantCard extends StatefulWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
@@ -98,28 +141,53 @@ class ElegantCard extends StatelessWidget {
   });
 
   @override
+  State<ElegantCard> createState() => _ElegantCardState();
+}
+
+class _ElegantCardState extends State<ElegantCard> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: AppColors.cardSurfaceGradient,
-        borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryBlue.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+    final interactive = widget.onTap != null;
+    final activeHover = interactive && _hovered;
+
+    return MouseRegion(
+      cursor: interactive ? SystemMouseCursors.click : MouseCursor.defer,
+      onEnter: interactive ? (_) => setState(() => _hovered = true) : null,
+      onExit: interactive ? (_) => setState(() => _hovered = false) : null,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          gradient: AppColors.cardSurfaceGradient,
+          borderRadius: BorderRadius.circular(widget.borderRadius),
+          border: Border.all(
+            color: activeHover
+                ? AppColors.primaryLight.withValues(alpha: 0.55)
+                : AppColors.cardBorder,
+            width: activeHover ? 1.3 : 1.0,
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(borderRadius),
-          child: Padding(
-            padding: padding,
-            child: child,
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primaryBlue.withValues(
+                alpha: activeHover ? 0.13 : 0.06,
+              ),
+              blurRadius: activeHover ? 22 : 16,
+              offset: Offset(0, activeHover ? 8 : 6),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.onTap,
+            borderRadius: BorderRadius.circular(widget.borderRadius),
+            hoverColor: AppColors.iceBlue.withValues(alpha: 0.35),
+            child: Padding(
+              padding: widget.padding,
+              child: widget.child,
+            ),
           ),
         ),
       ),

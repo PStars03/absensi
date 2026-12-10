@@ -3,6 +3,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/elegant_background.dart';
+import '../../widgets/exam_violation_alert_listener.dart';
 import '../../widgets/logout_button.dart';
 import '../../services/supabase_service.dart';
 
@@ -64,18 +65,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   void _onNavTap(int index) {
-    if (index == _currentNavIndex) return;
-    switch (index) {
-      case 1:
-        Navigator.pushNamed(context, '/admin-users');
-        break;
-      case 2:
-        Navigator.pushNamed(context, '/admin-schedule');
-        break;
-      case 3:
-        Navigator.pushNamed(context, '/profile');
-        break;
-    }
+    AppBottomNav.handleTap(
+      context,
+      role: 'admin',
+      index: index,
+      currentIndex: _currentNavIndex,
+    );
   }
 
   String _formattedToday() {
@@ -90,8 +85,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: BlueWhiteBackground(
+    return ExamViolationAlertListener(
+      child: Scaffold(
+        body: BlueWhiteBackground(
         child: SafeArea(
           child: _isLoading
               ? const Center(child: CircularProgressIndicator())
@@ -150,10 +146,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 ),
         ),
       ),
-      bottomNavigationBar: AppBottomNav(
-        currentIndex: _currentNavIndex,
-        role: 'admin',
-        onTap: _onNavTap,
+        bottomNavigationBar: AppBottomNav(
+          currentIndex: _currentNavIndex,
+          role: 'admin',
+          onTap: _onNavTap,
+        ),
       ),
     );
   }
@@ -389,6 +386,20 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   Widget _buildMenuSection({required int columns}) {
     final menuItems = [
+      (
+        icon: Icons.shield_rounded,
+        title: 'Ujian & Modul (Strict)',
+        subtitle: 'Kelola ujian, modul & lockdown',
+        color: AppColors.primaryDark,
+        route: '/admin-exams',
+      ),
+      (
+        icon: Icons.assignment_rounded,
+        title: 'Tugas Harian / PR',
+        subtitle: 'Beri PR, lampiran file & nilai',
+        color: const Color(0xFF0EA5E9),
+        route: '/homework',
+      ),
       (
         icon: Icons.people_rounded,
         title: 'Manajemen Pengguna',

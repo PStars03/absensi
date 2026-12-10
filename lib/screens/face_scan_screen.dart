@@ -8,6 +8,9 @@ import 'package:geolocator/geolocator.dart';
 import '../theme/app_theme.dart';
 import '../services/supabase_service.dart';
 import '../services/face_recognition_service.dart';
+import '../widgets/elegant_background.dart';
+import '../widgets/gradient_button.dart';
+import '../widgets/logout_button.dart';
 
 class FaceScanScreen extends StatefulWidget {
   final String type; // 'masuk' or 'pulang'
@@ -25,14 +28,7 @@ class FaceScanScreen extends StatefulWidget {
 
 class _FaceScanScreenState extends State<FaceScanScreen> with SingleTickerProviderStateMixin {
   CameraController? _cameraController;
-  final FaceDetector _faceDetector = FaceDetector(
-    options: FaceDetectorOptions(
-      enableContours: false,
-      enableLandmarks: false,
-      enableClassification: false,
-      performanceMode: FaceDetectorMode.fast,
-    ),
-  );
+  FaceDetector? _faceDetector;
   
   bool _isBusy = false;
   bool _isProcessing = false;
@@ -62,7 +58,17 @@ class _FaceScanScreenState extends State<FaceScanScreen> with SingleTickerProvid
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
 
-    _initializeCamera();
+    if (!LogoutButton.isWebOrDesktop) {
+      _faceDetector = FaceDetector(
+        options: FaceDetectorOptions(
+          enableContours: false,
+          enableLandmarks: false,
+          enableClassification: false,
+          performanceMode: FaceDetectorMode.fast,
+        ),
+      );
+      _initializeCamera();
+    }
   }
 
   Future<void> _initializeCamera() async {
@@ -101,7 +107,7 @@ class _FaceScanScreenState extends State<FaceScanScreen> with SingleTickerProvid
   void dispose() {
     _pulseController.dispose();
     _cameraController?.dispose();
-    _faceDetector.close();
+    _faceDetector?.close();
     super.dispose();
   }
 
@@ -140,7 +146,7 @@ class _FaceScanScreenState extends State<FaceScanScreen> with SingleTickerProvid
       );
 
       final inputImage = InputImage.fromBytes(bytes: bytes, metadata: inputImageData);
-      final faces = await _faceDetector.processImage(inputImage);
+      final faces = await _faceDetector?.processImage(inputImage) ?? [];
 
       if (faces.isNotEmpty && mounted && _currentStep == 1) {
         _isProcessing = true;
@@ -442,6 +448,88 @@ class _FaceScanScreenState extends State<FaceScanScreen> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
+    if (LogoutButton.isWebOrDesktop) {
+      return Scaffold(
+        appBar: BlueGradientAppBar(
+          title: 'Absensi ${widget.type == 'masuk' ? 'Masuk' : 'Pulang'}',
+        ),
+        body: BlueWhiteBackground(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: ElegantCard(
+                  padding: const EdgeInsets.all(26),
+                  borderRadius: 24,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: const BoxDecoration(
+                          color: AppColors.iceBlue,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.fact_check_rounded,
+                          size: 48,
+                          color: AppColors.primaryBlue,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        'Konfirmasi Absensi ${widget.type == 'masuk' ? 'Masuk' : 'Pulang'}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Anda sedang menggunakan mode Laptop/Web. Verifikasi kamera wajah dilewati agar Anda tetap dapat memulai kelas atau mencatat absensi.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      GradientButton(
+                        text: _isProcessing
+                            ? 'Memproses...'
+                            : 'Catat Absensi Sekarang',
+                        icon: Icons.check_circle_rounded,
+                        isLoading: _isProcessing,
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          setState(() => _isProcessing = true);
+                          try {
+                            await _recordAttendance();
+                          } catch (e) {
+                            if (mounted) {
+                              setState(() => _isProcessing = false);
+                              messenger.showSnackBar(
+                                SnackBar(content: Text('Gagal mencatat absensi: $e')),
+                              );
+                            }
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFF1A1A2E),
       appBar: AppBar(

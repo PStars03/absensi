@@ -1,7 +1,8 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'dart:async';
-import 'package:flutter/material.dart';
 
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _notificationsPlugin = FlutterLocalNotificationsPlugin();
@@ -9,15 +10,21 @@ class NotificationService {
   static RealtimeChannel? _notificationChannel;
 
   static Future<void> init(BuildContext context) async {
-    // Initialize Local Notifications
-    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const initSettings = InitializationSettings(android: androidInit);
-    await _notificationsPlugin.initialize(initSettings);
+    final supportsAndroidNotifications =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-    // Request permissions for Android 13+
-    await _notificationsPlugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestNotificationsPermission();
+    if (supportsAndroidNotifications) {
+      // Initialize Local Notifications
+      const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const initSettings = InitializationSettings(android: androidInit);
+      await _notificationsPlugin.initialize(initSettings);
+
+      // Request permissions for Android 13+
+      await _notificationsPlugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+    }
 
     // Setup Realtime Listener for new notifications
     final userId = _supabase.auth.currentUser?.id;
@@ -60,6 +67,7 @@ class NotificationService {
   }
 
   static Future<void> showLocalNotification(int id, String title, String body) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     const androidDetails = AndroidNotificationDetails(
       'deadline_channel',
       'Tugas Deadline',

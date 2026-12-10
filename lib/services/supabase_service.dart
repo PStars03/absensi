@@ -1175,7 +1175,19 @@ class SupabaseService {
 
   static Future<List<Map<String, dynamic>>> getProfilesByRole(String role) async {
     if (role == 'teacher') {
-      final response = await _client.from('profiles').select('*, teachers(wali_class_id, classes(name))').eq('role', 'teacher').order('created_at', ascending: false);
+      final response = await _client
+          .from('profiles')
+          .select('*, teachers(wali_class_id, classes(name))')
+          .eq('role', 'teacher')
+          .order('created_at', ascending: false);
+      return List<Map<String, dynamic>>.from(response);
+    }
+    if (role == 'student') {
+      final response = await _client
+          .from('profiles')
+          .select('*, classes:class_id(id, name, level)')
+          .eq('role', 'student')
+          .order('full_name', ascending: true);
       return List<Map<String, dynamic>>.from(response);
     }
     final response = await _client.from('profiles').select().eq('role', role).order('created_at', ascending: false);

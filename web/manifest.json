@@ -1,12 +1,12 @@
 {
-    "name": "absensi",
-    "short_name": "absensi",
+    "name": "EduPresence",
+    "short_name": "EduPresence",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#0F4C81",
+    "theme_color": "#0F4C81",
+    "description": "EduPresence — Sistem Absensi Pintar, Tugas Harian & Ujian Terproteksi",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/supabase_service.dart';
+import '../../utils/student_filter_utils.dart';
 import '../../widgets/logout_button.dart';
 
 /// Manajemen Pengguna (Admin)
@@ -18,24 +19,37 @@ class _AdminUsersState extends State<AdminUsers> with SingleTickerProviderStateM
   bool _isLoading = true;
   List<Map<String, dynamic>> _teachers = [];
   List<Map<String, dynamic>> _students = [];
+  List<Map<String, dynamic>> _classes = [];
+
+  // Filter bertingkat untuk tab Siswa: Angkatan (Tingkat) -> Kelas -> Murid
+  String? _selectedLevel;
+  String? _selectedClassId;
+  String? _selectedStudentId;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _searchController.addListener(() {
+      if (mounted) setState(() {});
+    });
     _fetchUsers();
   }
 
   Future<void> _fetchUsers() async {
     setState(() => _isLoading = true);
     try {
-      final teachers = await SupabaseService.getProfilesByRole('teacher');
-      final students = await SupabaseService.getProfilesByRole('student');
-      
+      final results = await Future.wait([
+        SupabaseService.getProfilesByRole('teacher'),
+        SupabaseService.getProfilesByRole('student'),
+        SupabaseService.getClasses(),
+      ]);
+
       if (mounted) {
         setState(() {
-          _teachers = teachers;
-          _students = students;
+          _teachers = results[0];
+          _students = results[1];
+          _classes = results[2];
           _isLoading = false;
         });
       }
@@ -108,14 +122,245 @@ class _AdminUsersState extends State<AdminUsers> with SingleTickerProviderStateM
                   controller: _tabController,
                   children: [
                     // Guru tab
-                    _buildUserList(_teachers, 'teacher'),
-                    // Siswa tab
-                    _buildUserList(_students, 'student'),
+                    _buildUserList(_filteredTeachers(), 'teacher'),
+                    // Siswa tab dengan filter bertingkat Angkatan -> Kelas -> Murid
+                    _buildStudentTab(),
                   ],
                 ),
               ),
             ],
           ),
+    );
+  }
+
+  List<Map<String, dynamic>> _filteredTeachers() {
+    final q = _searchController.text.trim().toLowerCase();
+    if (q.isEmpty) return _teachers;
+    return _teachers.where((t) {
+      final name = (t['full_name'] ?? '').toString().toLowerCase();
+      final email = (t['email'] ?? '').toString().toLowerCase();
+      final nip = (t['identity_number'] ?? '').toString().toLowerCase();
+      return name.contains(q) || email.contains(q) || nip.contains(q);
+    }).toList();
+  }
+
+  Widget _buildStudentTab() {
+    final levels = extractAngkatanLevels(classes: _classes, students: _students);
+    final classesInLevel = filterClassesByAngkatan(
+      classes: _classes,
+      selectedLevel: _selectedLevel,
+    );
+    final studentsInScope = filterStudentsHierarchy(
+      students: _students,
+      classes: _classes,
+      selectedLevel: _selectedLevel,
+      selectedClassId: _selectedClassId,
+    );
+    final filteredStudents = filterStudentsHierarchy(
+      students: _students,
+      classes: _classes,
+      selectedLevel: _selectedLevel,
+      selectedClassId: _selectedClassId,
+      selectedStudentId: _selectedStudentId,
+      searchQuery: _searchController.text,
+    );
+    final hasFilter = _selectedLevel != null ||
+        _selectedClassId != null ||
+        _selectedStudentId != null;
+
+    return Column(
+      children: [
+        Container(
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.iceBlue.withValues(alpha: 0.65),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.filter_alt_rounded,
+                    size: 18,
+                    color: AppColors.primaryBlue,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Filter Bertingkat: Angkatan → Kelas → Murid (${filteredStudents.length}/${_students.length})',
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  if (hasFilter)
+                    TextButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _selectedLevel = null;
+                          _selectedClassId = null;
+                          _selectedStudentId = null;
+                        });
+                      },
+                      icon: const Icon(Icons.refresh_rounded, size: 15),
+                      label: const Text(
+                        'Reset',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide = constraints.maxWidth >= 680;
+                  final angkatanDropdown = DropdownButtonFormField<String?>(
+                    key: ValueKey('angkatan_${_selectedLevel ?? 'all'}'),
+                    initialValue: _selectedLevel,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: '1. Angkatan (Tingkat)',
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                    ),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('Semua Angkatan'),
+                      ),
+                      ...levels.map(
+                        (lvl) => DropdownMenuItem<String?>(
+                          value: lvl,
+                          child: Text('Tingkat $lvl'),
+                        ),
+                      ),
+                    ],
+                    onChanged: (val) {
+                      setState(() {
+                        _selectedLevel = val;
+                        _selectedClassId = null;
+                        _selectedStudentId = null;
+                      });
+                    },
+                  );
+
+                  final kelasDropdown = DropdownButtonFormField<String?>(
+                    key: ValueKey(
+                      'kelas_${_selectedLevel ?? 'all'}_${_selectedClassId ?? 'all'}',
+                    ),
+                    initialValue: classesInLevel.any((c) => c['id'] == _selectedClassId)
+                        ? _selectedClassId
+                        : null,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: '2. Kelas',
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                    ),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('Semua Kelas'),
+                      ),
+                      ...classesInLevel.map(
+                        (c) => DropdownMenuItem<String?>(
+                          value: c['id'] as String,
+                          child: Text(
+                            '${c['name'] ?? '-'}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
+                    onChanged: (val) {
+                      setState(() {
+                        _selectedClassId = val;
+                        _selectedStudentId = null;
+                      });
+                    },
+                  );
+
+                  final muridDropdown = DropdownButtonFormField<String?>(
+                    key: ValueKey(
+                      'murid_${_selectedLevel ?? 'all'}_${_selectedClassId ?? 'all'}_${_selectedStudentId ?? 'all'}',
+                    ),
+                    initialValue: studentsInScope.any((s) => s['id'] == _selectedStudentId)
+                        ? _selectedStudentId
+                        : null,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: '3. Murid',
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                    ),
+                    items: [
+                      DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('Semua Murid (${studentsInScope.length})'),
+                      ),
+                      ...studentsInScope.map(
+                        (s) => DropdownMenuItem<String?>(
+                          value: s['id'] as String,
+                          child: Text(
+                            '${s['full_name'] ?? '-'} (${s['identity_number'] ?? '-'})',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
+                    onChanged: (val) {
+                      setState(() => _selectedStudentId = val);
+                    },
+                  );
+
+                  if (isWide) {
+                    return Row(
+                      children: [
+                        Expanded(child: angkatanDropdown),
+                        const SizedBox(width: 10),
+                        Expanded(child: kelasDropdown),
+                        const SizedBox(width: 10),
+                        Expanded(child: muridDropdown),
+                      ],
+                    );
+                  }
+                  return Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: angkatanDropdown),
+                          const SizedBox(width: 8),
+                          Expanded(child: kelasDropdown),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      muridDropdown,
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: _buildUserList(filteredStudents, 'student')),
+      ],
     );
   }
 

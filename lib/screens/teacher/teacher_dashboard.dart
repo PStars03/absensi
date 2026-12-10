@@ -38,15 +38,12 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
   }
 
   void _onNavTap(int index) {
-    if (index == _currentNavIndex) return;
-    switch (index) {
-      case 1:
-        Navigator.pushNamed(context, '/teacher-schedule');
-        break;
-      case 2:
-        Navigator.pushNamed(context, '/profile');
-        break;
-    }
+    AppBottomNav.handleTap(
+      context,
+      role: 'teacher',
+      index: index,
+      currentIndex: _currentNavIndex,
+    );
   }
 
   @override
@@ -139,6 +136,15 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
                             Row(
                               children: [
                                 _buildMenuCard(
+                                  'Tugas / PR',
+                                  'Beri PR, file & nilai',
+                                  Icons.assignment_rounded,
+                                  const Color(0xFF0EA5E9),
+                                  () => Navigator.pushNamed(context, '/homework'),
+                                  isTablet: isTablet,
+                                ),
+                                const SizedBox(width: 12),
+                                _buildMenuCard(
                                   'Jadwal',
                                   'Kelas & absensi mapel',
                                   Icons.schedule_rounded,
@@ -146,7 +152,11 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
                                   () => Navigator.pushNamed(context, '/teacher-schedule'),
                                   isTablet: isTablet,
                                 ),
-                                const SizedBox(width: 12),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
                                 _buildMenuCard(
                                   'Wali Kelas',
                                   'Pantau kelas binaan',

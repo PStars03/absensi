@@ -14,7 +14,7 @@ class StudentScheduleScreen extends StatefulWidget {
 }
 
 class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
-  final int _currentNavIndex = 1; // Jadwal tab
+  final int _currentNavIndex = 2; // Jadwal tab (Ujian ada di index 1)
   bool _isLoading = true;
   List<Map<String, dynamic>> _schedules = [];
 
@@ -52,15 +52,12 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
   }
 
   void _onNavTap(int index) {
-    if (index == _currentNavIndex) return;
-    switch (index) {
-      case 0:
-        Navigator.pushReplacementNamed(context, '/student-dashboard');
-        break;
-      case 2:
-        Navigator.pushNamed(context, '/profile');
-        break;
-    }
+    AppBottomNav.handleTap(
+      context,
+      role: 'student',
+      index: index,
+      currentIndex: _currentNavIndex,
+    );
   }
 
   @override

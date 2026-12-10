@@ -1,11 +1,13 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import '../theme/app_theme.dart';
 import '../services/supabase_service.dart';
 import '../services/face_recognition_service.dart';
+import '../widgets/elegant_background.dart';
+import '../widgets/gradient_button.dart';
 import '../widgets/logout_button.dart';
 
 class FaceEnrollmentScreen extends StatefulWidget {
@@ -18,14 +20,7 @@ class FaceEnrollmentScreen extends StatefulWidget {
 class _FaceEnrollmentScreenState extends State<FaceEnrollmentScreen>
     with SingleTickerProviderStateMixin {
   CameraController? _cameraController;
-  final FaceDetector _faceDetector = FaceDetector(
-    options: FaceDetectorOptions(
-      enableContours: false,
-      enableLandmarks: false,
-      enableClassification: false,
-      performanceMode: FaceDetectorMode.fast,
-    ),
-  );
+  FaceDetector? _faceDetector;
 
   bool _isBusy = false;
   bool _isCameraInitialized = false;
@@ -48,7 +43,17 @@ class _FaceEnrollmentScreenState extends State<FaceEnrollmentScreen>
     );
 
     _checkExistingEnrollment();
-    _initializeCamera();
+    if (!LogoutButton.isWebOrDesktop) {
+      _faceDetector = FaceDetector(
+        options: FaceDetectorOptions(
+          enableContours: false,
+          enableLandmarks: false,
+          enableClassification: false,
+          performanceMode: FaceDetectorMode.fast,
+        ),
+      );
+      _initializeCamera();
+    }
   }
 
   Future<void> _checkExistingEnrollment() async {
@@ -93,7 +98,7 @@ class _FaceEnrollmentScreenState extends State<FaceEnrollmentScreen>
   void dispose() {
     _pulseController.dispose();
     _cameraController?.dispose();
-    _faceDetector.close();
+    _faceDetector?.close();
     super.dispose();
   }
 
@@ -133,7 +138,7 @@ class _FaceEnrollmentScreenState extends State<FaceEnrollmentScreen>
       );
 
       final inputImage = InputImage.fromBytes(bytes: bytes, metadata: inputImageData);
-      final faces = await _faceDetector.processImage(inputImage);
+      final faces = await _faceDetector?.processImage(inputImage) ?? [];
 
       if (faces.isNotEmpty && mounted) {
         _isProcessing = true;
@@ -237,8 +242,97 @@ class _FaceEnrollmentScreenState extends State<FaceEnrollmentScreen>
     }
   }
 
+  Future<void> _goToHomeDashboard() async {
+    final profile = await SupabaseService.getCurrentUserProfile();
+    if (!mounted) return;
+    if (profile == null) {
+      Navigator.of(context).pushReplacementNamed('/login');
+      return;
+    }
+    final role = profile['role'] as String?;
+    if (role == 'admin') {
+      Navigator.of(context).pushReplacementNamed('/admin-dashboard');
+    } else if (role == 'teacher') {
+      Navigator.of(context).pushReplacementNamed('/teacher-dashboard');
+    } else {
+      Navigator.of(context).pushReplacementNamed('/student-dashboard');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (LogoutButton.isWebOrDesktop) {
+      return Scaffold(
+        appBar: const BlueGradientAppBar(
+          title: 'Verifikasi Wajah',
+          actions: [
+            Padding(
+              padding: EdgeInsets.only(right: 12),
+              child: Center(child: LogoutButton(onDarkBackground: true)),
+            ),
+          ],
+        ),
+        body: BlueWhiteBackground(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: ElegantCard(
+                  padding: const EdgeInsets.all(26),
+                  borderRadius: 24,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: const BoxDecoration(
+                          color: AppColors.iceBlue,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.laptop_mac_rounded,
+                          size: 48,
+                          color: AppColors.primaryBlue,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      const Text(
+                        'Mode Laptop / Web Aktif',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Pendaftaran kamera wajah biometrik hanya diperlukan pada perangkat HP (Android/iOS). Di laptop Anda dapat langsung masuk ke Dashboard.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      GradientButton(
+                        text: 'Masuk ke Dashboard',
+                        icon: Icons.home_rounded,
+                        onPressed: _goToHomeDashboard,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFF1A1A2E),
       appBar: AppBar(

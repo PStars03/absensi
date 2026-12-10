@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/supabase_service.dart';
+import '../widgets/logout_button.dart';
 
 class AuthController extends ChangeNotifier {
   bool isLoading = false;
@@ -53,8 +54,8 @@ class AuthController extends ChangeNotifier {
       }
 
       final role = profile['role'] as String?;
-      
-      if (role != 'admin') {
+
+      if (role != 'admin' && !LogoutButton.isWebOrDesktop) {
         final hasFace = await SupabaseService.hasFaceEnrolled();
         if (!hasFace) {
           routeToNavigate = '/face-enrollment';

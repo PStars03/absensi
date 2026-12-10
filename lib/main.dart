@@ -13,6 +13,7 @@ import 'screens/face_enrollment_screen.dart';
 import 'screens/update_password_screen.dart';
 // Student
 import 'screens/student/student_dashboard.dart';
+import 'screens/student/student_exams.dart';
 import 'screens/student/student_quiz_attempt.dart';
 import 'screens/student/student_schedule.dart';
 import 'screens/student/notifications_screen.dart';
@@ -23,6 +24,7 @@ import 'screens/teacher/teacher_quiz_detail.dart';
 import 'screens/teacher/teacher_schedule.dart';
 import 'screens/teacher/teacher_reports.dart';
 import 'screens/admin/admin_dashboard.dart';
+import 'screens/admin/admin_exams.dart';
 import 'screens/admin/admin_users.dart';
 import 'screens/admin/admin_gps_settings.dart';
 import 'screens/admin/admin_schedule.dart';
@@ -32,6 +34,7 @@ import 'screens/admin/admin_class_detail.dart';
 import 'screens/admin/admin_schedule_form.dart';
 
 // Shared
+import 'screens/shared/homework_list_screen.dart';
 import 'screens/shared/mapel_dashboard.dart';
 import 'screens/teacher/wali_kelas_monitoring.dart';
 import 'screens/shared/profile_screen.dart';
@@ -124,6 +127,8 @@ class _MyAppState extends State<MyApp> {
           // Student
           case '/student-dashboard':
             return _buildRoute(const StudentDashboard(), settings);
+          case '/student-exams':
+            return _buildRoute(const StudentExamsScreen(), settings);
           case '/student-schedule':
             return _buildRoute(const StudentScheduleScreen(), settings);
           case '/student-quiz-attempt':
@@ -156,6 +161,8 @@ class _MyAppState extends State<MyApp> {
           // Admin
           case '/admin-dashboard':
             return _buildRoute(const AdminDashboard(), settings);
+          case '/admin-exams':
+            return _buildRoute(const AdminExamsScreen(), settings);
           case '/admin-users':
             return _buildRoute(const AdminUsers(), settings);
           case '/admin-gps':
@@ -173,6 +180,8 @@ class _MyAppState extends State<MyApp> {
             return _buildRoute(const AdminScheduleFormScreen(), settings);
 
           // Shared
+          case '/homework':
+            return _buildRoute(const HomeworkListScreen(), settings);
           case '/mapel-dashboard':
             final args = settings.arguments as Map<String, dynamic>;
             return MaterialPageRoute(

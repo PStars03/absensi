@@ -46,15 +46,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
   }
 
   void _onNavTap(int index) {
-    if (index == _currentNavIndex) return;
-    switch (index) {
-      case 1:
-        Navigator.pushNamed(context, '/student-schedule');
-        break;
-      case 2:
-        Navigator.pushNamed(context, '/profile');
-        break;
-    }
+    AppBottomNav.handleTap(
+      context,
+      role: 'student',
+      index: index,
+      currentIndex: _currentNavIndex,
+    );
   }
 
   @override
@@ -333,6 +330,26 @@ class _StudentDashboardState extends State<StudentDashboard> {
         Row(
           children: [
             _buildMenuCard(
+              'Ujian & Modul',
+              'Kerjakan ujian terproteksi',
+              Icons.shield_rounded,
+              AppColors.primaryDark,
+              () => Navigator.pushNamed(context, '/student-exams'),
+            ),
+            const SizedBox(width: 12),
+            _buildMenuCard(
+              'Tugas / PR',
+              'Lihat & kumpulkan PR',
+              Icons.assignment_rounded,
+              const Color(0xFF0EA5E9),
+              () => Navigator.pushNamed(context, '/homework'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            _buildMenuCard(
               'Jadwal',
               'Lihat mapel & absensi',
               Icons.schedule_rounded,
@@ -410,25 +427,27 @@ class _StudentDashboardState extends State<StudentDashboard> {
     return Expanded(
       child: ElegantCard(
         onTap: onTap,
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(14),
         borderRadius: 20,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              padding: const EdgeInsets.all(11),
+              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: color, size: 24),
+              child: Icon(icon, color: color, size: 22),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontFamily: 'Poppins',
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: color,
               ),
@@ -436,9 +455,11 @@ class _StudentDashboardState extends State<StudentDashboard> {
             const SizedBox(height: 2),
             Text(
               subtitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontFamily: 'Poppins',
-                fontSize: 11.5,
+                fontSize: 11,
                 color: AppColors.textSecondary,
               ),
             ),
