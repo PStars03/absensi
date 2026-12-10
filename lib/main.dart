@@ -18,6 +18,7 @@ import 'screens/student/student_schedule.dart';
 import 'screens/student/notifications_screen.dart';
 // Teacher
 import 'screens/teacher/teacher_dashboard.dart';
+import 'screens/teacher/teacher_create_quiz.dart';
 import 'screens/teacher/teacher_quiz_detail.dart';
 import 'screens/teacher/teacher_schedule.dart';
 import 'screens/teacher/teacher_reports.dart';
@@ -139,6 +140,14 @@ class _MyAppState extends State<MyApp> {
           case '/teacher-quiz-detail':
             final args = settings.arguments as Map<String, dynamic>? ?? {};
             return _buildRoute(TeacherQuizDetailScreen(quiz: args), settings);
+          case '/teacher-create-quiz':
+            final args = settings.arguments as Map<String, dynamic>? ?? {};
+            return _buildRoute(
+              TeacherCreateQuizScreen(
+                scheduleId: args['scheduleId'] as String? ?? '',
+              ),
+              settings,
+            );
           case '/teacher-reports':
             return _buildRoute(const TeacherReportsScreen(), settings);
           case '/wali-kelas':

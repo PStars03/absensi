@@ -81,9 +81,12 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
             ? const Center(child: CircularProgressIndicator())
             : _schedules.isEmpty
                 ? const Center(child: Text('Tidak ada jadwal pelajaran.', style: TextStyle(fontFamily: 'Poppins')))
-                : ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: _schedules.length,
+                : Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 960),
+                      child: ListView.builder(
+                        padding: const EdgeInsets.all(20),
+                        itemCount: _schedules.length,
           itemBuilder: (context, index) {
             final schedule = _schedules[index];
 
@@ -194,6 +197,8 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
           },
         ),
       ),
+    ),
+  ),
       bottomNavigationBar: AppBottomNav(
         currentIndex: _currentNavIndex,
         role: 'student',

@@ -253,6 +253,7 @@ class _MapelDashboardScreenState extends State<MapelDashboardScreen> {
           BottomNavigationBarItem(icon: Icon(Icons.fact_check_rounded), label: 'Absensi'),
           BottomNavigationBarItem(icon: Icon(Icons.menu_book_rounded), label: 'Materi'),
           BottomNavigationBarItem(icon: Icon(Icons.assignment_rounded), label: 'Tugas'),
+          BottomNavigationBarItem(icon: Icon(Icons.quiz_rounded), label: 'Ujian'),
         ],
       ),
     );
@@ -266,6 +267,8 @@ class _MapelDashboardScreenState extends State<MapelDashboardScreen> {
         return _buildMateriTab();
       case 2:
         return _buildTugasTab();
+      case 3:
+        return _buildUjianTab();
       default:
         return _buildAbsensiTab();
     }
@@ -288,6 +291,11 @@ class _MapelDashboardScreenState extends State<MapelDashboardScreen> {
         icon = Icons.add_task_rounded;
         tooltip = 'Tambah Tugas';
         onPressed = _showAddTaskDialog;
+        break;
+      case 3:
+        icon = Icons.post_add_rounded;
+        tooltip = 'Buat Ujian';
+        onPressed = _openCreateQuizScreen;
         break;
       default:
         return const SizedBox.shrink();
@@ -1272,6 +1280,239 @@ class _MapelDashboardScreenState extends State<MapelDashboardScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
       child: Text(label, style: TextStyle(fontFamily: 'Poppins', fontSize: 10, fontWeight: FontWeight.w600, color: color)),
+    );
+  }
+
+  // =========================================================================
+  // Tab 4: Ujian / Kuis
+  // =========================================================================
+
+  Future<void> _openCreateQuizScreen() async {
+    final created = await Navigator.pushNamed(
+      context,
+      '/teacher-create-quiz',
+      arguments: {'scheduleId': widget.scheduleId},
+    );
+    if (created == true && mounted) {
+      _fetchData();
+    }
+  }
+
+  Future<void> _confirmDeleteQuiz(String id, String title) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus Ujian'),
+        content: Text(
+          'Apakah Anda yakin ingin menghapus ujian "$title"? Semua soal dan hasil pengerjaan siswa akan ikut terhapus.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      try {
+        await SupabaseService.deleteQuiz(id);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Ujian berhasil dihapus')),
+        );
+        _fetchData();
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal menghapus ujian: $e')),
+        );
+      }
+    }
+  }
+
+  Widget _buildUjianTab() {
+    if (_mapelController.quizzes.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.quiz_outlined, size: 52, color: AppColors.textTertiary),
+              const SizedBox(height: 12),
+              Text(
+                widget.role == 'teacher'
+                    ? 'Belum ada ujian untuk mata pelajaran ini.\nTekan tombol + di kanan bawah untuk membuat ujian.'
+                    : 'Belum ada ujian yang tersedia saat ini.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'Poppins',
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 920),
+        child: ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: _mapelController.quizzes.length,
+          itemBuilder: (context, index) {
+            final q = _mapelController.quizzes[index];
+            final quizId = q['id'] as String;
+            final title = q['title'] as String? ?? 'Ujian';
+            final description = q['description'] as String?;
+            final duration = q['duration_minutes'] ?? 60;
+            final dueRaw = q['due_date'] as String?;
+            final dueDt =
+                dueRaw != null ? DateTime.parse(dueRaw).toLocal() : null;
+            final dueStr = dueDt != null
+                ? DateFormat('dd MMM yyyy, HH:mm').format(dueDt)
+                : '-';
+            final isExpired = dueDt != null && dueDt.isBefore(DateTime.now());
+            final mySub = _mapelController.myQuizSubmissions[quizId];
+
+            String badgeLabel = isExpired ? 'Ditutup' : 'Tersedia';
+            Color badgeColor =
+                isExpired ? AppColors.error : AppColors.primaryBlue;
+            Color badgeBg =
+                isExpired ? AppColors.errorLight : AppColors.iceBlue;
+
+            if (widget.role == 'student' && mySub != null) {
+              if (mySub['score'] != null) {
+                badgeLabel = 'Nilai: ${mySub['score']}';
+                badgeColor = AppColors.success;
+                badgeBg = AppColors.successLight;
+              } else {
+                badgeLabel = 'Menunggu Koreksi';
+                badgeColor = const Color(0xFFB45309);
+                badgeBg = AppColors.warningLight;
+              }
+            }
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: ElegantCard(
+                onTap: () async {
+                  if (widget.role == 'teacher') {
+                    await Navigator.pushNamed(
+                      context,
+                      '/teacher-quiz-detail',
+                      arguments: q,
+                    );
+                  } else {
+                    await Navigator.pushNamed(
+                      context,
+                      '/student-quiz-attempt',
+                      arguments: q,
+                    );
+                  }
+                  if (mounted) _fetchData();
+                },
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.iceBlue,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.quiz_rounded,
+                            color: AppColors.primaryBlue,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: const TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                'Durasi: $duration Menit • Tenggat: $dueStr',
+                                style: const TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (widget.role == 'teacher')
+                          IconButton(
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: AppColors.error,
+                            ),
+                            onPressed: () => _confirmDeleteQuiz(quizId, title),
+                          )
+                        else
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: badgeBg,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              badgeLabel,
+                              style: TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: badgeColor,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (description != null && description.trim().isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 12.5,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

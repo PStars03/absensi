@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../utils/quiz_utils.dart';
 
 class SupabaseService {
   static final SupabaseClient _client = Supabase.instance.client;
@@ -947,27 +948,100 @@ class SupabaseService {
     return List<Map<String, dynamic>>.from(response);
   }
 
+  static Future<void> deleteQuiz(String quizId) async {
+    await _client.from('quizzes').delete().eq('id', quizId);
+  }
+
+  static Future<Map<String, dynamic>?> getMyQuizSubmission(String quizId) async {
+    final student = await getStudentProfile();
+    if (student == null) return null;
+
+    try {
+      final response = await _client
+          .from('quiz_submissions')
+          .select('*, quiz_answers (*)')
+          .eq('quiz_id', quizId)
+          .eq('student_id', student['id'])
+          .maybeSingle();
+      return response;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  static Future<Map<String, Map<String, dynamic>>> getMyQuizSubmissionsForQuizzes(
+    List<String> quizIds,
+  ) async {
+    if (quizIds.isEmpty) return {};
+    final student = await getStudentProfile();
+    if (student == null) return {};
+
+    try {
+      final response = await _client
+          .from('quiz_submissions')
+          .select('*, quiz_answers (*)')
+          .eq('student_id', student['id'])
+          .inFilter('quiz_id', quizIds);
+      final map = <String, Map<String, dynamic>>{};
+      for (final row in List<Map<String, dynamic>>.from(response)) {
+        final qId = row['quiz_id'] as String?;
+        if (qId != null) {
+          map[qId] = row;
+        }
+      }
+      return map;
+    } catch (e) {
+      return {};
+    }
+  }
+
   static Future<void> submitQuizAnswers({
     required String quizId,
     required String studentId,
     required List<Map<String, dynamic>> answers,
   }) async {
-    // 1. Create submission
-    final submissionRes = await _client.from('quiz_submissions').insert({
+    final questions = await getQuizQuestions(quizId);
+    final answerMap = <String, String>{
+      for (final a in answers)
+        a['question_id'] as String: (a['answer_text'] as String? ?? ''),
+    };
+
+    final graded = evaluateQuizAnswers(
+      questions: questions,
+      studentAnswers: answerMap,
+    );
+
+    // 1. Create submission (with automatic score if all questions are multiple choice)
+    final submissionPayload = <String, dynamic>{
       'quiz_id': quizId,
       'student_id': studentId,
-    }).select().single();
+    };
+    if (graded.finalAutoScore != null) {
+      submissionPayload['score'] = graded.finalAutoScore;
+    }
+
+    final submissionRes = await _client
+        .from('quiz_submissions')
+        .insert(submissionPayload)
+        .select()
+        .single();
 
     final submissionId = submissionRes['id'];
 
-    // 2. Insert answers
-    final answersToInsert = answers.map((a) => {
-      'submission_id': submissionId,
-      'question_id': a['question_id'],
-      'answer_text': a['answer_text'],
-    }).toList();
+    // 2. Insert evaluated answers
+    final answersToInsert = graded.evaluatedAnswers
+        .map((a) => {
+              'submission_id': submissionId,
+              'question_id': a['question_id'],
+              'answer_text': a['answer_text'],
+              if (a['is_correct'] != null) 'is_correct': a['is_correct'],
+              if (a['points_awarded'] != null) 'points_awarded': a['points_awarded'],
+            })
+        .toList();
 
-    await _client.from('quiz_answers').insert(answersToInsert);
+    if (answersToInsert.isNotEmpty) {
+      await _client.from('quiz_answers').insert(answersToInsert);
+    }
   }
 
   static Future<void> gradeQuizSubmission({

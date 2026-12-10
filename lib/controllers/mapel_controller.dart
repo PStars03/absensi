@@ -5,6 +5,8 @@ class MapelController extends ChangeNotifier {
   bool isLoading = true;
   List<Map<String, dynamic>> materiList = [];
   List<Map<String, dynamic>> tasks = [];
+  List<Map<String, dynamic>> quizzes = [];
+  Map<String, Map<String, dynamic>> myQuizSubmissions = {};
   List<Map<String, dynamic>> attendances = [];
   Map<String, dynamic>? schedule;
   String? errorMessage;
@@ -27,11 +29,24 @@ class MapelController extends ChangeNotifier {
             : SupabaseService.getMeetingsWithAttendances(scheduleId),
         SupabaseService.getMaterials(scheduleId),
         SupabaseService.getTasks(scheduleId),
+        SupabaseService.getQuizzes(scheduleId),
       ]);
 
       attendances = results[0];
       materiList = results[1];
       tasks = results[2];
+      quizzes = results[3];
+
+      if (role == 'student' && quizzes.isNotEmpty) {
+        final quizIds = quizzes
+            .map((q) => q['id'] as String?)
+            .whereType<String>()
+            .toList();
+        myQuizSubmissions =
+            await SupabaseService.getMyQuizSubmissionsForQuizzes(quizIds);
+      } else {
+        myQuizSubmissions = {};
+      }
     } catch (e) {
       errorMessage = e.toString();
     } finally {
@@ -42,21 +57,5 @@ class MapelController extends ChangeNotifier {
 
   Future<bool> hasTeacherStartedClass(String scheduleId) async {
     return await SupabaseService.hasTeacherStartedClass(scheduleId);
-  }
-
-  void showAddMaterialDialog(BuildContext context, String scheduleId) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Form tambah materi (coming soon)')));
-  }
-
-  void showAddTaskDialog(BuildContext context, String scheduleId) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Form tambah tugas (coming soon)')));
-  }
-
-  void showIzinForm(BuildContext context, String scheduleId) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Form izin (coming soon)')));
-  }
-
-  void showRangkumanDialog(BuildContext context, String scheduleId) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Form rangkuman (coming soon)')));
   }
 }
