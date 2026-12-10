@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import '../../theme/app_theme.dart';
 import '../../services/supabase_service.dart';
+import '../../widgets/elegant_background.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -108,136 +109,170 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final email = _supabase.auth.currentUser?.email ?? '-';
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profil Saya'),
+      appBar: BlueGradientAppBar(
+        title: 'Profil Saya',
         actions: [
           IconButton(
             onPressed: _logout,
-            icon: const Icon(Icons.logout_rounded, color: AppColors.error),
+            icon: const Icon(Icons.logout_rounded, color: Colors.white),
             tooltip: 'Keluar',
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            // Avatar Section
-            Center(
-              child: Stack(
-                alignment: Alignment.bottomRight,
-                children: [
-                  CircleAvatar(
-                    radius: 60,
-                    backgroundColor: AppColors.primaryBlue.withValues(alpha: 0.1),
-                    backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl) : null,
-                    child: avatarUrl == null
-                        ? Text(initial, style: const TextStyle(fontSize: 48, color: AppColors.primaryBlue, fontWeight: FontWeight.bold))
-                        : null,
+      body: BlueWhiteBackground(
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              // Header Gradasi Biru ke Putih dengan Avatar
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      AppColors.primaryDark,
+                      AppColors.primaryBlue,
+                      Color(0xFF4C94DC),
+                      Color(0xFFEAF3FC),
+                    ],
+                    stops: [0.0, 0.35, 0.72, 1.0],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
                   ),
-                  if (_isUploading)
-                    const Positioned.fill(
-                      child: CircularProgressIndicator(color: AppColors.primaryBlue),
-                    ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: GestureDetector(
-                      onTap: _isUploading ? null : _uploadAvatar,
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: const BoxDecoration(
-                          color: AppColors.primaryBlue,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 20),
+                ),
+                child: Column(
+                  children: [
+                    Center(
+                      child: Stack(
+                        alignment: Alignment.bottomRight,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.primaryDark.withValues(alpha: 0.2),
+                                  blurRadius: 20,
+                                  offset: const Offset(0, 8),
+                                ),
+                              ],
+                            ),
+                            child: CircleAvatar(
+                              radius: 56,
+                              backgroundColor: AppColors.iceBlue,
+                              backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl) : null,
+                              child: avatarUrl == null
+                                  ? Text(initial, style: const TextStyle(fontSize: 44, color: AppColors.primaryBlue, fontWeight: FontWeight.bold))
+                                  : null,
+                            ),
+                          ),
+                          if (_isUploading)
+                            const Positioned.fill(
+                              child: CircularProgressIndicator(color: AppColors.primaryBlue),
+                            ),
+                          Positioned(
+                            bottom: 2,
+                            right: 2,
+                            child: GestureDetector(
+                              onTap: _isUploading ? null : _uploadAvatar,
+                              child: Container(
+                                padding: const EdgeInsets.all(9),
+                                decoration: BoxDecoration(
+                                  gradient: AppColors.heroGradient,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: Colors.white, width: 2),
+                                ),
+                                child: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 18),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              name,
-              style: const TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              email,
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 14,
-                color: Colors.grey.shade600,
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // Info Cards
-            _buildInfoCard('Nomor Identitas (NISN/NIP)', identity, Icons.badge_outlined),
-            const SizedBox(height: 16),
-            if (role == 'student') 
-              _buildInfoCard('Kelas', className, Icons.class_outlined),
-            const SizedBox(height: 16),
-            _buildInfoCard('Peran', role.toUpperCase(), Icons.admin_panel_settings_outlined),
-
-            const SizedBox(height: 40),
-            if (role == 'student')
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.warning.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.5)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.info_outline_rounded, color: AppColors.warning),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Untuk mengubah Kelas, silakan hubungi Admin Sekolah Anda.',
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 12,
-                          color: AppColors.warning.withValues(alpha: 0.9),
-                        ),
+                    const SizedBox(height: 18),
+                    Text(
+                      name,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      email,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
-          ],
+
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                child: Column(
+                  children: [
+                    // Info Cards
+                    _buildInfoCard('Nomor Identitas (NISN/NIP)', identity, Icons.badge_outlined),
+                    const SizedBox(height: 14),
+                    if (role == 'student') ...[
+                      _buildInfoCard('Kelas', className, Icons.class_outlined),
+                      const SizedBox(height: 14),
+                    ],
+                    _buildInfoCard('Peran', role.toUpperCase(), Icons.admin_panel_settings_outlined),
+
+                    const SizedBox(height: 28),
+                    if (role == 'student')
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.warning.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.warning.withValues(alpha: 0.5)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.info_outline_rounded, color: AppColors.warning),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Untuk mengubah Kelas, silakan hubungi Admin Sekolah Anda.',
+                                style: TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 12,
+                                  color: Colors.amber.shade900,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildInfoCard(String label, String value, IconData icon) {
-    return Container(
+    return ElegantCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.background,
+              color: AppColors.iceBlue,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: AppColors.primaryBlue),
@@ -249,10 +284,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 Text(
                   label,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
-                    color: Colors.grey.shade500,
+                    color: AppColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 4),

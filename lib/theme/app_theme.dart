@@ -6,8 +6,11 @@ class AppColors {
 
   // Primary
   static const Color primaryBlue = Color(0xFF0F4C81);
-  static const Color primaryLight = Color(0xFF1A6BB5);
+  static const Color primaryLight = Color(0xFF2B7CD3);
   static const Color primaryDark = Color(0xFF0A3559);
+  static const Color skyBlue = Color(0xFF60A5FA);
+  static const Color iceBlue = Color(0xFFEAF3FC);
+  static const Color mistBlue = Color(0xFFF4F8FE);
   static const Color cardHeaderRed = Color(0xFFB71C1C);
   static const Color cardHeaderGreen = Color(0xFF1B5E20);
 
@@ -20,23 +23,49 @@ class AppColors {
   static const Color errorLight = Color(0xFFF8D7DA);
 
   // Neutral
-  static const Color background = Color(0xFFF5F7FA);
+  static const Color background = Color(0xFFF4F8FE);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color cardBorder = Color(0xFFE8ECF0);
-  static const Color textPrimary = Color(0xFF1A1D29);
-  static const Color textSecondary = Color(0xFF6B7280);
-  static const Color textTertiary = Color(0xFF9CA3AF);
-  static const Color divider = Color(0xFFE5E7EB);
+  static const Color cardBorder = Color(0xFFDCE8F7);
+  static const Color textPrimary = Color(0xFF132238);
+  static const Color textSecondary = Color(0xFF5A6B82);
+  static const Color textTertiary = Color(0xFF94A3B8);
+  static const Color divider = Color(0xFFE2ECF8);
 
   // Gradient
   static const LinearGradient primaryGradient = LinearGradient(
-    colors: [primaryBlue, primaryLight],
+    colors: [Color(0xFF0F4C81), Color(0xFF2B7CD3)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient heroGradient = LinearGradient(
-    colors: [Color(0xFF0F4C81), Color(0xFF1565C0), Color(0xFF1E88E5)],
+    colors: [Color(0xFF0A3559), Color(0xFF0F4C81), Color(0xFF2B7CD3)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient blueWhitePageGradient = LinearGradient(
+    colors: [Color(0xFFDCEBFA), Color(0xFFF0F6FE), Color(0xFFFFFFFF)],
+    stops: [0.0, 0.35, 1.0],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
+
+  static const LinearGradient blueWhiteHeroGradient = LinearGradient(
+    colors: [
+      Color(0xFF0A3559),
+      Color(0xFF1565C0),
+      Color(0xFF5FA8EA),
+      Color(0xFFF7FAFF),
+      Color(0xFFFFFFFF),
+    ],
+    stops: [0.0, 0.25, 0.55, 0.85, 1.0],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
+
+  static const LinearGradient cardSurfaceGradient = LinearGradient(
+    colors: [Color(0xFFFFFFFF), Color(0xFFF2F7FE)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -115,9 +144,10 @@ class AppTheme {
       // Card
       cardTheme: CardThemeData(
         color: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           side: const BorderSide(color: AppColors.cardBorder, width: 1),
         ),
         margin: const EdgeInsets.symmetric(vertical: 6),
@@ -127,23 +157,24 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.cardBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.cardBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.primaryBlue, width: 2),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.primaryBlue, width: 1.8),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.error),
         ),
+        prefixIconColor: AppColors.primaryBlue,
         labelStyle: const TextStyle(
           fontFamily: fontFamily,
           color: AppColors.textSecondary,
@@ -158,11 +189,11 @@ class AppTheme {
 
       // BottomNavigationBar
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Colors.transparent,
         selectedItemColor: AppColors.primaryBlue,
         unselectedItemColor: AppColors.textTertiary,
         type: BottomNavigationBarType.fixed,
-        elevation: 8,
+        elevation: 0,
         selectedLabelStyle: TextStyle(
           fontFamily: fontFamily,
           fontSize: 12,

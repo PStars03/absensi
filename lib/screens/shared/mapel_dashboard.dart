@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/elegant_background.dart';
 import '../../services/supabase_service.dart';
 import '../../controllers/mapel_controller.dart';
 import 'package:intl/intl.dart';
@@ -119,7 +120,7 @@ class _MapelDashboardScreenState extends State<MapelDashboardScreen> {
               pinned: true,
               flexibleSpace: FlexibleSpaceBar(
                 background: Container(
-                  decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1E40AF)])),
+                  decoration: const BoxDecoration(gradient: AppColors.heroGradient),
                   padding: const EdgeInsets.fromLTRB(20, 80, 20, 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -227,9 +228,11 @@ class _MapelDashboardScreenState extends State<MapelDashboardScreen> {
             ),
           ];
         },
-        body: RefreshIndicator(
-          onRefresh: _fetchData,
-          child: _buildBodyContent(),
+        body: BlueWhiteBackground(
+          child: RefreshIndicator(
+            onRefresh: _fetchData,
+            child: _buildBodyContent(),
+          ),
         ),
       ),
       floatingActionButton: _buildFab(),
@@ -241,8 +244,9 @@ class _MapelDashboardScreenState extends State<MapelDashboardScreen> {
           });
         },
         type: BottomNavigationBarType.fixed,
-        selectedItemColor: const Color(0xFF2563EB),
-        unselectedItemColor: Colors.grey.shade400,
+        backgroundColor: AppColors.surface,
+        selectedItemColor: AppColors.primaryBlue,
+        unselectedItemColor: AppColors.textTertiary,
         selectedLabelStyle: const TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w600, fontSize: 12),
         unselectedLabelStyle: const TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w500, fontSize: 11),
         items: const [
