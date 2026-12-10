@@ -7,6 +7,7 @@ import '../../widgets/stat_card.dart';
 import '../../widgets/attendance_tile.dart';
 import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/elegant_background.dart';
+import '../../widgets/logout_button.dart';
 import '../../services/supabase_service.dart';
 
 /// Dashboard Siswa
@@ -28,7 +29,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
     super.initState();
     _attendancesFuture = SupabaseService.getMyAttendances();
     _fetchProfile();
-    
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       NotificationService.init(context);
     });
@@ -160,6 +161,10 @@ class _StudentDashboardState extends State<StudentDashboard> {
                                     );
                                   },
                                 ),
+                                if (LogoutButton.isWebOrDesktop) ...[
+                                  const SizedBox(width: 8),
+                                  const LogoutButton(onDarkBackground: true),
+                                ],
                               ],
                             ),
                           ),
@@ -175,7 +180,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
                                   Expanded(child: StatCard(icon: Icons.schedule_rounded, value: countTerlambat.toString(), label: 'Terlambat', color: AppColors.warning)),
                                 ],
                               ),
-                              const SizedBox(width: 10),
+                              const SizedBox(height: 10),
                               Row(
                                 children: [
                                   Expanded(child: StatCard(icon: Icons.assignment_rounded, value: countIzin.toString(), label: 'Izin/Sakit', color: AppColors.primaryBlue)),
@@ -278,6 +283,4 @@ class _StudentDashboardState extends State<StudentDashboard> {
       ),
     );
   }
-
-
 }

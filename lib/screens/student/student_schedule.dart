@@ -4,6 +4,7 @@ import '../../services/supabase_service.dart';
 import 'dart:math';
 import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/elegant_background.dart';
+import '../../widgets/logout_button.dart';
 
 class StudentScheduleScreen extends StatefulWidget {
   const StudentScheduleScreen({super.key});
@@ -68,6 +69,12 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
       appBar: const BlueGradientAppBar(
         title: 'Jadwal Pelajaran',
         automaticallyImplyLeading: false,
+        actions: [
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: Center(child: LogoutButton(onDarkBackground: true)),
+          ),
+        ],
       ),
       body: BlueWhiteBackground(
         child: _isLoading

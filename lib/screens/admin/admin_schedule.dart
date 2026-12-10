@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/supabase_service.dart';
+import '../../widgets/logout_button.dart';
 import 'admin_schedule_form.dart';
 
 class AdminScheduleScreen extends StatefulWidget {
@@ -57,6 +58,12 @@ class _AdminScheduleScreenState extends State<AdminScheduleScreen> {
         backgroundColor: Colors.white,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: Center(child: LogoutButton()),
+          ),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())

@@ -3,6 +3,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/elegant_background.dart';
+import '../../widgets/logout_button.dart';
 
 import '../../services/supabase_service.dart';
 
@@ -129,6 +130,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
                               icon: const Icon(Icons.refresh_rounded, color: Colors.white),
                               style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.16)),
                             ),
+                            if (LogoutButton.isWebOrDesktop) ...[
+                              const SizedBox(width: 8),
+                              const LogoutButton(onDarkBackground: true),
+                            ],
                           ],
                         ),
                       ),

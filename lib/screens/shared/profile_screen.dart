@@ -5,6 +5,7 @@ import 'dart:io';
 import '../../theme/app_theme.dart';
 import '../../services/supabase_service.dart';
 import '../../widgets/elegant_background.dart';
+import '../../widgets/logout_button.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -87,13 +88,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  void _logout() async {
-    await SupabaseService.signOut();
-    if (mounted) {
-      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -113,7 +107,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: 'Profil Saya',
         actions: [
           IconButton(
-            onPressed: _logout,
+            onPressed: () => LogoutButton.confirmAndLogout(context),
             icon: const Icon(Icons.logout_rounded, color: Colors.white),
             tooltip: 'Keluar',
           ),
@@ -215,46 +209,66 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
 
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                child: Column(
-                  children: [
-                    // Info Cards
-                    _buildInfoCard('Nomor Identitas (NISN/NIP)', identity, Icons.badge_outlined),
-                    const SizedBox(height: 14),
-                    if (role == 'student') ...[
-                      _buildInfoCard('Kelas', className, Icons.class_outlined),
-                      const SizedBox(height: 14),
-                    ],
-                    _buildInfoCard('Peran', role.toUpperCase(), Icons.admin_panel_settings_outlined),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                    child: Column(
+                      children: [
+                        // Info Cards
+                        _buildInfoCard('Nomor Identitas (NISN/NIP)', identity, Icons.badge_outlined),
+                        const SizedBox(height: 14),
+                        if (role == 'student') ...[
+                          _buildInfoCard('Kelas', className, Icons.class_outlined),
+                          const SizedBox(height: 14),
+                        ],
+                        _buildInfoCard('Peran', role.toUpperCase(), Icons.admin_panel_settings_outlined),
 
-                    const SizedBox(height: 28),
-                    if (role == 'student')
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.warning.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.warning.withValues(alpha: 0.5)),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.info_outline_rounded, color: AppColors.warning),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                'Untuk mengubah Kelas, silakan hubungi Admin Sekolah Anda.',
-                                style: TextStyle(
-                                  fontFamily: 'Poppins',
-                                  fontSize: 12,
-                                  color: Colors.amber.shade900,
+                        const SizedBox(height: 28),
+                        if (role == 'student')
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: AppColors.warning.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppColors.warning.withValues(alpha: 0.5)),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.info_outline_rounded, color: AppColors.warning),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    'Untuk mengubah Kelas, silakan hubungi Admin Sekolah Anda.',
+                                    style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontSize: 12,
+                                      color: Colors.amber.shade900,
+                                    ),
+                                  ),
                                 ),
+                              ],
+                            ),
+                          ),
+                        if (LogoutButton.isWebOrDesktop) ...[
+                          const SizedBox(height: 24),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              onPressed: () => LogoutButton.confirmAndLogout(context),
+                              icon: const Icon(Icons.logout_rounded),
+                              label: const Text('Keluar dari Akun'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.error,
+                                foregroundColor: Colors.white,
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                  ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],

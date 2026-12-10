@@ -28,6 +28,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
             
+            <!-- Disable Flutter's built-in deep linking so app_links / supabase_flutter handles callbacks -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+
             <!-- Deep linking for Supabase Auth -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

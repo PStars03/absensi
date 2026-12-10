@@ -402,7 +402,7 @@ class _ForgotPasswordSheetState extends State<_ForgotPasswordSheet> {
         _showOtpStep = true;
         _otpVerified = false;
         _infoMessage =
-            'Kode OTP & tautan reset telah dikirim ke $email. Cek kotak masuk atau folder spam (bisa dibuka di HP maupun laptop).';
+            'Kode OTP telah dikirim ke $email. Buka Gmail di HP/laptop, salin kode 6 digit dari email, lalu masukkan di bawah ini (tidak perlu klik link di browser laptop).';
       });
     } on AuthException catch (e) {
       if (!mounted) return;

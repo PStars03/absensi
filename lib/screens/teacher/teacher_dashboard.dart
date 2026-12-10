@@ -3,6 +3,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/elegant_background.dart';
+import '../../widgets/logout_button.dart';
 import '../../services/supabase_service.dart';
 
 /// Dashboard Guru
@@ -131,6 +132,10 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
                               style: TextStyle(fontFamily: 'Poppins', fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white),
                             ),
                           ),
+                          if (LogoutButton.isWebOrDesktop) ...[
+                            const SizedBox(width: 8),
+                            const LogoutButton(onDarkBackground: true),
+                          ],
                         ],
                       ),
                     ),

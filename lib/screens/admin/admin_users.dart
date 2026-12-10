@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/supabase_service.dart';
+import '../../widgets/logout_button.dart';
 
 /// Manajemen Pengguna (Admin)
 class AdminUsers extends StatefulWidget {
@@ -58,6 +59,12 @@ class _AdminUsersState extends State<AdminUsers> with SingleTickerProviderStateM
     return Scaffold(
       appBar: AppBar(
         title: const Text('Manajemen Pengguna'),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: Center(child: LogoutButton(onDarkBackground: true)),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: AppColors.primaryBlue,
